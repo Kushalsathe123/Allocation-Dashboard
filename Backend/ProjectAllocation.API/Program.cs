@@ -17,14 +17,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    if (builder.Environment.IsDevelopment())
-    {
-        options.UseSqlite("Data Source=projectallocation.db");
-    }
-    else
-    {
-        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
-    }
+    options.UseSqlite("Data Source=projectallocation.db");
 });
 
 builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
@@ -121,11 +114,24 @@ builder.Services.AddScoped<IAllocationRepository, AllocationRepository>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
-        policy.WithOrigins(
-                "http://localhost:5173",
-                "http://localhost:8080")
+    {
+        var frontendUrl = builder.Configuration["FRONTEND_URL"];
+
+        var origins = new List<string>
+        {
+            "http://localhost:5173",
+            "http://localhost:8080"
+        };
+
+        if (!string.IsNullOrWhiteSpace(frontendUrl))
+        {
+            origins.Add(frontendUrl);
+        }
+
+        policy.WithOrigins(origins.ToArray())
             .AllowAnyHeader()
-            .AllowAnyMethod());
+            .AllowAnyMethod();
+    });
 });
 
 var app = builder.Build();
